@@ -8,6 +8,7 @@ import { useSelector } from "react-redux";
 import { RootState } from "../../../store/store";
 
 import PasswordChangeModal from "../../../util/mypage/passwordChangeModal";
+import MainBanner from "./_component/MainBanner";
 
 export default function MainPage() {
   const topScrollContainerRef = useRef<HTMLDivElement>(null);
@@ -30,6 +31,9 @@ export default function MainPage() {
       {showPasswordModal && (
         <PasswordChangeModal onClose={() => setShowPasswordModal(false)} />
       )}
+
+      {/* 배너 */}
+      <MainBanner />
 
       {/* 상단 메뉴 */}
       <div className={style.top}>

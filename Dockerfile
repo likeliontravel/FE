@@ -11,17 +11,21 @@ RUN npm install --legacy-peer-deps
 # 소스 코드 복사
 COPY . .
 
-# 외부에서 전달받을 빌드 변수 선언
+# 💡 외부에서 전달받을 빌드 변수 선언 (카카오 + Contentful)
 ARG NEXT_PUBLIC_KAKAO_APP_KEY
+ARG NEXT_PUBLIC_CONTENTFUL_SPACE_ID
+ARG NEXT_PUBLIC_CONTENTFUL_ACCESS_TOKEN
 
-# 컨테이너 내부의 환경 변수로 설정 (Next.js 빌드 시 사용됨)
+# 💡 컨테이너 내부의 환경 변수로 설정 (Next.js 빌드 시 사용됨)
 ENV NEXT_PUBLIC_KAKAO_APP_KEY=$NEXT_PUBLIC_KAKAO_APP_KEY
+ENV NEXT_PUBLIC_CONTENTFUL_SPACE_ID=$NEXT_PUBLIC_CONTENTFUL_SPACE_ID
+ENV NEXT_PUBLIC_CONTENTFUL_ACCESS_TOKEN=$NEXT_PUBLIC_CONTENTFUL_ACCESS_TOKEN
 
 # Next.js 프로젝트 빌드
 RUN npm run build
 
 
-# 2. 실행 환경 (실행 환경도 Node 20으로 업그레이드)
+# 2. 실행 환경
 FROM node:20-alpine AS runner
 
 WORKDIR /app
