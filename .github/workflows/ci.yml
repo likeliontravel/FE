@@ -50,6 +50,8 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/toleave-frontend:${{ github.sha }}
           build-args: |
             NEXT_PUBLIC_KAKAO_APP_KEY=${{ secrets.NEXT_PUBLIC_KAKAO_APP_KEY }}
+            NEXT_PUBLIC_CONTENTFUL_SPACE_ID=${{ secrets.NEXT_PUBLIC_CONTENTFUL_SPACE_ID }}
+            NEXT_PUBLIC_CONTENTFUL_ACCESS_TOKEN=${{ secrets.NEXT_PUBLIC_CONTENTFUL_ACCESS_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
