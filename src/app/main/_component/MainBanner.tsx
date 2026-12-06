@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import styles from './MainBanner.module.scss';
 import { contentfulClient } from '../../../../util/contentful';
 
@@ -10,26 +11,23 @@ export interface BannerItem {
   title: string;
   description: string;
   imageUrl: string;
+  linkUrl?: string;
+  order?: number;
 }
 
 const DEFAULT_BANNERS: BannerItem[] = [
   {
-    id: '1',
+    id: 'default-1',
     badge: '전국 인기 여행지 01',
     title: '지금은 제주 여행을 추천해요!',
     description: '은빛 억새와 새콤한 감귤 따기, 늦가을 제주가 딱이에요',
     imageUrl: '/imgs/default_main_img.png',
-  },
-  {
-    id: '2',
-    badge: '전국 인기 여행지 02',
-    title: '동해 바다와 낭만이 있는 강릉',
-    description: '푸른 해변을 따라 즐기는 향긋한 커피 한 잔의 여유',
-    imageUrl: '/imgs/default_main_img.png',
+    linkUrl: '/post',
   },
 ];
 
 export default function MainBanner() {
+  const router = useRouter();
   const [banners, setBanners] = useState<BannerItem[]>(DEFAULT_BANNERS);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -46,14 +44,19 @@ export default function MainBanner() {
         if (response && response.items && response.items.length > 0) {
           const cmsItems: BannerItem[] = response.items.map((entry: any) => ({
             id: entry.sys.id,
-            title: entry.fields.title || '제목 없음',
-            badge: entry.fields.badge || '인기 여행지',
+            badge: entry.fields.badge || '전국 인기 여행지',
+            title: entry.fields.title || '',
             description: entry.fields.description || '',
             imageUrl: entry.fields.image?.fields?.file?.url
               ? `https:${entry.fields.image.fields.file.url}`
               : '/imgs/default_main_img.png',
+            linkUrl: entry.fields.linkUrl || '',
+            order: typeof entry.fields.order === 'number' ? entry.fields.order : 999,
           }));
+
+          cmsItems.sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
           setBanners(cmsItems);
+          setCurrentIndex(0);
         }
       } catch (err) {
         console.log('CMS 배너 로드 실패로 기본 배너를 표시합니다:', err);
@@ -65,15 +68,23 @@ export default function MainBanner() {
 
   const total = banners.length;
 
-  const handlePrev = useCallback(() => {
-    if (total === 0) return;
-    setCurrentIndex((prev) => (prev === 0 ? total - 1 : prev - 1));
-  }, [total]);
+  const handlePrev = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      if (total <= 1) return;
+      setCurrentIndex((prev) => (prev === 0 ? total - 1 : prev - 1));
+    },
+    [total]
+  );
 
-  const handleNext = useCallback(() => {
-    if (total === 0) return;
-    setCurrentIndex((prev) => (prev === total - 1 ? 0 : prev + 1));
-  }, [total]);
+  const handleNext = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      if (total <= 1) return;
+      setCurrentIndex((prev) => (prev === total - 1 ? 0 : prev + 1));
+    },
+    [total]
+  );
 
   useEffect(() => {
     if (isPaused || total <= 1) return;
@@ -83,42 +94,71 @@ export default function MainBanner() {
     return () => clearInterval(timer);
   }, [handleNext, isPaused, total]);
 
-  const currentBanner = banners[currentIndex] || DEFAULT_BANNERS[0];
+  const handleCardClick = (banner: BannerItem) => {
+    if (banner.linkUrl) {
+      router.push(banner.linkUrl);
+    }
+  };
 
-  return (
-    <div
-      className={styles.bannerWrapper}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-    >
+  const prevIndex = (currentIndex - 1 + total) % total;
+  const nextIndex = (currentIndex + 1) % total;
+
+  const renderCard = (banner: BannerItem, position: 'prev' | 'current' | 'next') => {
+    const isCurrent = position === 'current';
+    const onCardClick = () => {
+      if (position === 'prev') handlePrev();
+      else if (position === 'next') handleNext();
+      else handleCardClick(banner);
+    };
+
+    return (
       <div
-        className={styles.bannerCard}
+        key={`${position}-${banner.id}`}
+        className={`${styles.bannerCard} ${isCurrent ? styles.activeCard : styles.sideCard}`}
         style={{
-          backgroundImage: `url(${currentBanner.imageUrl})`,
+          backgroundImage: `url(${banner.imageUrl})`,
+          cursor: isCurrent && !banner.linkUrl ? 'default' : 'pointer',
         }}
+        onClick={onCardClick}
       >
         <div className={styles.bottomOverlayBar}>
           <div className={styles.textGroup}>
-            <span className={styles.badge}>{currentBanner.badge}</span>
-            <h2 className={styles.title}>{currentBanner.title}</h2>
-            <p className={styles.description}>{currentBanner.description}</p>
+            <span className={styles.badge}>{banner.badge}</span>
+            <h2 className={styles.title}>{banner.title}</h2>
+            <p className={styles.description}>{banner.description}</p>
           </div>
 
-          <div className={styles.controlsGroup}>
-            <span className={styles.pageIndicator}>
-              <strong>{currentIndex + 1}</strong> / {total}
-            </span>
-            <div className={styles.buttons}>
-              <button type="button" onClick={handlePrev} title="이전 배너">
-                ‹
-              </button>
-              <button type="button" onClick={handleNext} title="다음 배너">
-                ›
-              </button>
+          {isCurrent && (
+            <div className={styles.controlsGroup} onClick={(e) => e.stopPropagation()}>
+              <span className={styles.pageIndicator}>
+                {currentIndex + 1} / {total}
+              </span>
+              <div className={styles.buttons}>
+                <button type="button" onClick={handlePrev} aria-label="이전 배너">
+                  ‹
+                </button>
+                <button type="button" onClick={handleNext} aria-label="다음 배너">
+                  ›
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
-    </div>
+    );
+  };
+
+  return (
+    <section
+      className={styles.bannerSection}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <div className={styles.carouselTrack}>
+        {total > 1 && renderCard(banners[prevIndex], 'prev')}
+        {renderCard(banners[currentIndex], 'current')}
+        {total > 1 && renderCard(banners[nextIndex], 'next')}
+      </div>
+    </section>
   );
 }
